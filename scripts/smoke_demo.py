@@ -58,7 +58,15 @@ def wait_for(description: str, probe, seconds: int = 60):
     check(f"{description} within {seconds}s", False)
 
 
+def dashboard_is_up() -> bool:
+    try:
+        return Browser().call("/api/runs")[0] == 401
+    except OSError:  # nothing listens yet
+        return False
+
+
 def main() -> None:
+    wait_for("dashboard answers", dashboard_is_up)
     alice, bob = Browser(), Browser()
     check("anonymous access refused", alice.call("/api/runs")[0] == 401)
     check("alice signs in", alice.call("/api/auth/demo", "POST", {"login": "demo-alice"})[0] == 200)
