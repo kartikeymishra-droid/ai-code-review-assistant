@@ -104,8 +104,9 @@ findings marked useful, and false positives per pull request. Feedback is biased
 - **Dispatcher:** several can run at once, thanks to `SKIP LOCKED`.
 - **Fairness:** daily limits per repository exist. One busy repository can still fill the queue for a while. The
   next step would be a limit on parallel runs per installation.
-- **Database:** the first tables to grow are events, outbox and findings. They need a retention job, which is
-  not built.
+- **Database:** the first tables to grow are events, outbox and findings. The dispatcher
+  deletes a pull request's reviews in small batches once all of them are older than `RETENTION_DAYS`. Active pull
+  requests keep their history, because it stops known findings from being posted again.
 
 ## Cost
 

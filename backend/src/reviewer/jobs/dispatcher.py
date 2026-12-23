@@ -1,4 +1,4 @@
-"""Long-running process: moves outbox messages to the queue and recovers stuck runs.
+"""Long-running process: feeds the queue, recovers stuck runs and deletes old data.
 
 Safe to run more than once; rows are locked with SKIP LOCKED.
 """
@@ -13,6 +13,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from reviewer.config import get_settings
 from reviewer.jobs.celery_app import publish_to_queue
 from reviewer.jobs.outbox import dispatch_once
+from reviewer.jobs.retention import purge_once
 from reviewer.jobs.runs import recover
 from reviewer.observability import configure_logging, get_logger
 
@@ -27,7 +28,7 @@ def main() -> None:
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *_: stop.set())
     log.info("dispatcher_started")
-    next_recovery = 0.0
+    next_recovery = next_purge = 0.0
     while not stop.is_set():
         try:
             while dispatch_once(publish_to_queue) and not stop.is_set():
@@ -35,6 +36,9 @@ def main() -> None:
             if time.monotonic() >= next_recovery:
                 recover(settings)
                 next_recovery = time.monotonic() + settings.recovery_interval_seconds
+            if time.monotonic() >= next_purge and not any(purge_once(settings).values()):
+                # One batch per round, so a large backlog never holds up the queue.
+                next_purge = time.monotonic() + settings.purge_interval_seconds
             HEARTBEAT.touch()
         except SQLAlchemyError as exc:
             log.error("dispatcher_database_error", error=type(exc).__name__)

@@ -81,6 +81,7 @@ Database constraints enforce that only running runs hold a lease and only finish
 | `api/dashboard.py`, `api/ops.py` | Dashboard API; health and metrics |
 | `jobs/outbox.py`, `jobs/dispatcher.py` | Durable hand-over to the queue |
 | `jobs/runs.py` | Every state change, leases, retries, recovery, budgets |
+| `jobs/retention.py` | Deletes reviews older than `RETENTION_DAYS`, run by the dispatcher |
 | `jobs/pipeline.py` | One job from claim to published review |
 | `analysis/` | Diff mapping, filters, Tree-sitter, context, checks, prompt, validation. No I/O |
 | `github/client.py`, `github/publish.py` | GitHub adapter; comment text and markers |

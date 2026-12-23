@@ -97,6 +97,9 @@ rebuild the JSON can break it. Failed deliveries can be sent again from the App'
 | Metrics (Prometheus) | `/metrics` on port 8000, bearer token `METRICS_TOKEN` |
 | Follow one delivery | Search the JSON logs for its `correlation_id`, which is GitHub's delivery ID |
 
+Findings quote source code. A pull request's reviews are deleted once all of them are older than
+`RETENTION_DAYS` (default 90, `0` keeps everything). Audit entries stay.
+
 Worth alerting on: `reviewer_outbox_overdue_seconds` (dispatcher or Redis is down),
 `reviewer_expired_leases` (nothing is recovering dead workers), `reviewer_failed_runs_24h`, and
 `reviewer_unconfirmed_publications` staying above zero.
@@ -115,6 +118,9 @@ uv run python evals/run.py
 ```
 
 Frontend: `cd frontend && npm ci && npm run lint && npm run typecheck && npm test && npm run build`
+
+GitHub Actions runs all of this, plus the demo from a clean checkout, on every push to `main` and every
+pull request.
 
 With the demo running, `python scripts/smoke_demo.py` checks it through the dashboard's address.
 `python scripts/failure_drills.py` stops Redis and kills a worker in separate containers, then checks
@@ -164,7 +170,6 @@ adapters were tested over HTTP against local stand-ins written from the public d
 - Python only. Other languages are listed as skipped.
 - Context is found by matching names and paths. There is no type inference or data-flow analysis.
 - GitHub lists at most 300 files per comparison. Larger changes are marked as cut off.
-- A base branch change without a new push does not start a review.
 
 **Publishing**
 - Delivery to GitHub is not exactly-once. A second review is possible if GitHub accepts a request,
@@ -177,8 +182,8 @@ adapters were tested over HTTP against local stand-ins written from the public d
 
 **Access and data**
 - Access is copied from GitHub at sign-in and lasts up to 8 hours, even if GitHub access is removed.
-  Signing out clears the browser's cookie; a copied cookie works until it expires.
-- Findings store the quoted code. There is no automatic deletion of old runs yet.
+  `SESSION_MAX_AGE_SECONDS` shortens this. Signing out clears the browser's cookie; a copied cookie works until it expires.
+- After a pull request's history is deleted, a new push to it can post old findings again.
 - Per-repository limits are checked when a run starts, so parallel runs can go slightly over.
 
 ## More

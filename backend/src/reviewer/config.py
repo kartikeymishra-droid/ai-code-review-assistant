@@ -75,6 +75,10 @@ class Settings(BaseSettings):
     recovery_interval_seconds: float = 15.0
     lost_job_after_seconds: int = 1800
 
+    # --- Data retention -----------------------------------------------------
+    retention_days: int = Field(90, ge=0)  # 0 keeps everything
+    purge_interval_seconds: float = 3600.0
+
     @property
     def is_fixture(self) -> bool:
         return self.github_mode == "fixture"
@@ -111,6 +115,9 @@ class Settings(BaseSettings):
                 problems.append("METRICS_TOKEN is required in production")
         if self.llm_provider == "anthropic" and not self.anthropic_api_key.get_secret_value():
             problems.append("ANTHROPIC_API_KEY is required when LLM_PROVIDER=anthropic")
+        if 0 < self.retention_days < 7:
+            # GitHub can redeliver events for days; their delivery IDs must still be known.
+            problems.append("RETENTION_DAYS must be 0 (keep everything) or at least 7")
         if self.job_soft_time_limit >= self.job_hard_time_limit:
             problems.append("JOB_SOFT_TIME_LIMIT must be below JOB_HARD_TIME_LIMIT")
         if problems:

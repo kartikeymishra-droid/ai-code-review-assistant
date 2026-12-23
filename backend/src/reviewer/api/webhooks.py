@@ -89,8 +89,16 @@ class _Pull(BaseModel):
 class PullRequestEvent(BaseModel):
     action: str
     pull_request: _Pull
+    changes: dict[str, Any] = {}
     repository: _RepoWithOwner
     installation: _InstallationRef
+
+    @property
+    def needs_review(self) -> bool:
+        """New commits, or a new base branch, which changes the diff. Title edits do not."""
+        return self.action in REVIEWED_ACTIONS or (
+            self.action == "edited" and "base" in self.changes
+        )
 
 
 class InstallationEvent(BaseModel):
@@ -157,7 +165,7 @@ def _upsert_repository(session: Session, installation: Installation, repo: _Repo
 def _handle_pull_request(
     session: Session, event: PullRequestEvent, correlation_id: str, is_demo: bool
 ) -> tuple[str, uuid.UUID | None]:
-    if event.action not in REVIEWED_ACTIONS:
+    if not event.needs_review:
         return "ignored_action", None
     installation = _upsert_installation(
         session, event.installation.id, event.repository.owner, is_demo

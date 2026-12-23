@@ -1,6 +1,7 @@
 import json
 import threading
 import uuid
+from datetime import timedelta
 
 import pytest
 from sqlalchemy import func, select
@@ -192,3 +193,16 @@ def test_correlation_id_reaches_the_queue(world, repo):
     seen = []
     dispatch_once(lambda m: seen.append(m.correlation_id))
     assert seen == [delivery]
+
+
+def test_new_base_branch_starts_a_review(world, repo):
+    world.push(repo)
+    payload = pull_request_payload(repo, repo.pulls[1], "edited", 0, T0 + timedelta(minutes=5))
+    payload["pull_request"]["base"]["sha"] = "b" * 40
+    payload["changes"] = {"title": {"from": "Old"}}
+    assert world.deliver("pull_request", payload).json()["status"] == "ignored_action"
+    payload["changes"] = {"base": {"ref": {"from": "develop"}, "sha": {"from": repo.base.sha}}}
+    assert world.deliver("pull_request", payload).json()["status"] == "queued"
+    old, new = world.runs()
+    assert (old.status, new.status) == (RunStatus.SUPERSEDED, RunStatus.PENDING)
+    assert (new.base_sha, new.head_sha) == ("b" * 40, old.head_sha)
