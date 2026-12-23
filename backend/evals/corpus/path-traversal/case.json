@@ -1,0 +1,15 @@
+{
+  "kind": "defect",
+  "title": "Update",
+  "description": "",
+  "note": "Joined path is not checked.",
+  "expected": [
+    {
+      "file": "app/files.py",
+      "start_line": 7,
+      "end_line": 7,
+      "category": "security",
+      "defect": "Path traversal through name"
+    }
+  ]
+}

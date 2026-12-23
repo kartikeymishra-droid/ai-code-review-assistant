@@ -1,0 +1,15 @@
+{
+  "kind": "defect",
+  "title": "Update",
+  "description": "",
+  "note": "Needs understanding: the helper returns cents, the caller treats it as dollars.",
+  "expected": [
+    {
+      "file": "app/cart.py",
+      "start_line": 5,
+      "end_line": 5,
+      "category": "correctness",
+      "defect": "Total is 100 times too high"
+    }
+  ]
+}

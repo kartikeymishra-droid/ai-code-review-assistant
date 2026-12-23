@@ -1,0 +1,7 @@
+{
+  "kind": "clean",
+  "title": "Update",
+  "description": "",
+  "note": "Looks like the SQL case but binds its value.",
+  "expected": []
+}

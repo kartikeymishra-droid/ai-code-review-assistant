@@ -1,0 +1,50 @@
+# Local demo: fake GitHub, mock model, demo login. Needs no accounts and makes no outside calls.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.demo.yml up --build
+#
+# .env is ignored on purpose, so real credentials never mix with the demo. The secrets below
+# are public. The app refuses this combination outside ENVIRONMENT=development.
+name: ai-code-review-demo
+
+x-demo: &demo
+  env_file: !reset []
+  environment:
+    ENVIRONMENT: development
+    PUBLIC_URL: http://localhost:3000
+    SESSION_SECRET: demo-only-session-secret-not-for-real-use
+    GITHUB_WEBHOOK_SECRET: demo-only-webhook-secret
+    GITHUB_MODE: fixture
+    GITHUB_API_URL: http://fake-github:8090
+    GITHUB_WEB_URL: http://localhost:8090
+    GITHUB_APP_SLUG: demo-review-bot
+    DEMO_LOGIN_ENABLED: "true"
+    LLM_PROVIDER: mock
+
+services:
+  migrate: *demo
+  api: *demo
+  dispatcher: *demo
+  worker:
+    <<: *demo
+    depends_on:
+      fake-github: { condition: service_healthy }
+
+  fake-github:
+    <<: *demo
+    image: ai-code-review-backend
+    build: ./backend
+    command: ["uvicorn", "--factory", "reviewer.github.fake_server:create_demo_app", "--host", "0.0.0.0", "--port", "8090", "--no-access-log"]
+    ports: ["127.0.0.1:8090:8090"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8090/healthz', timeout=3)"]
+      interval: 2s
+      retries: 30
+
+  demo-seed:
+    <<: *demo
+    image: ai-code-review-backend
+    build: ./backend
+    command: ["python", "-m", "reviewer.demo", "--api", "http://api:8000"]
+    depends_on:
+      api: { condition: service_healthy }
+      fake-github: { condition: service_healthy }

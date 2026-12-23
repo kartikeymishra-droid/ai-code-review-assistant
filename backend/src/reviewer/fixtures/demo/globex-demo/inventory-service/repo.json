@@ -1,0 +1,7 @@
+{
+  "id": 601, "installation_id": 72, "owner_id": 9002, "private": true,
+  "pulls": [
+    {"number": 4, "author": "noor", "title": "Reserve stock for baskets",
+     "body": "Reserves items and notifies the warehouse."}
+  ]
+}

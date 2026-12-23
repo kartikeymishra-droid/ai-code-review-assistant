@@ -1,0 +1,15 @@
+{
+  "kind": "defect",
+  "title": "Update",
+  "description": "",
+  "note": "Coroutine is dropped.",
+  "expected": [
+    {
+      "file": "app/mail.py",
+      "start_line": 7,
+      "end_line": 7,
+      "category": "correctness",
+      "defect": "Mail is never sent"
+    }
+  ]
+}

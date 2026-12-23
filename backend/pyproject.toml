@@ -1,0 +1,62 @@
+[project]
+name = "reviewer"
+version = "0.1.0"
+description = "AI Code Review Assistant: API, workers and analysis engine"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+  "alembic>=1.20,<2",
+  "anthropic>=2.25,<3",
+  "authlib>=1.10,<2",
+  "celery[redis]>=5.7,<6",
+  "cryptography>=51",
+  "fastapi>=0.168,<1",
+  "githubkit[auth-app]>=0.18,<0.19",
+  "httpx2>=2.18,<3",
+  "itsdangerous>=2.2,<3",
+  "prometheus-client>=0.27,<1",
+  "psycopg[binary]>=3.3,<4",
+  "pydantic>=2.14,<3",
+  "pydantic-settings>=2.16,<3",
+  "sqlalchemy>=2.1,<2.2",
+  "structlog>=26.1",
+  "tree-sitter>=0.25,<1",
+  "tree-sitter-python>=0.25,<0.26",
+  "uvicorn[standard]>=0.58,<1",
+]
+
+[dependency-groups]
+dev = ["mypy>=2.5", "pytest>=9.2", "pytest-xdist>=3.8", "ruff>=0.17"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/reviewer"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q -n 6 --dist worksteal"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["src/reviewer/fixtures", "evals/corpus"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "C4", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003", "B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S"]
+"evals/**" = ["S101"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+packages = ["reviewer"]
+exclude = ["src/reviewer/fixtures"]
+
+[[tool.mypy.overrides]]
+module = ["celery.*", "authlib.*", "kombu.*", "billiard.*"]
+ignore_missing_imports = true

@@ -1,0 +1,7 @@
+{
+  "kind": "clean",
+  "title": "Update",
+  "description": "",
+  "note": "Rename and docstring only; an old defect nearby is not part of the change.",
+  "expected": []
+}

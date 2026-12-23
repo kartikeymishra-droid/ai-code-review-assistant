@@ -1,0 +1,56 @@
+@import "tailwindcss";
+@import "@fontsource/ibm-plex-sans/latin-400.css";
+@import "@fontsource/ibm-plex-sans/latin-500.css";
+@import "@fontsource/ibm-plex-sans/latin-600.css";
+@import "@fontsource/ibm-plex-mono/latin-400.css";
+@import "@fontsource/ibm-plex-mono/latin-500.css";
+
+:root {
+  color-scheme: light dark;
+  --ground: light-dark(#f4f6f3, #141816);
+  --sheet: light-dark(#ffffff, #1b211e);
+  --well: light-dark(#eaeee8, #101412);
+  --line: light-dark(#d5dcd3, #313a35);
+  --ink: light-dark(#18211c, #e4eae5);
+  --muted: light-dark(#56635b, #9daaa1);
+  --accent: light-dark(#0b6b4f, #6cc7a3);
+  --on-accent: light-dark(#ffffff, #0d1a14);
+  --critical: light-dark(#a8201a, #ff8f85);
+  --high: light-dark(#a34a00, #f7a45c);
+  --medium: light-dark(#7a5b00, #dfbd4e);
+  --low: light-dark(#4c5f70, #a5b8c8);
+}
+
+@theme inline {
+  --color-ground: var(--ground);
+  --color-sheet: var(--sheet);
+  --color-well: var(--well);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-critical: var(--critical);
+  --color-high: var(--high);
+  --color-medium: var(--medium);
+  --color-low: var(--low);
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  a { text-underline-offset: 3px; }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after { animation: none !important; transition: none !important; }
+  }
+}

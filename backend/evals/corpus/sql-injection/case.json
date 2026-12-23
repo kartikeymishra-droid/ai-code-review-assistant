@@ -1,0 +1,15 @@
+{
+  "kind": "defect",
+  "title": "Update",
+  "description": "",
+  "note": "Query built with an f-string.",
+  "expected": [
+    {
+      "file": "app/orders.py",
+      "start_line": 6,
+      "end_line": 6,
+      "category": "security",
+      "defect": "SQL injection through customer"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "kind": "clean",
+  "title": "Update",
+  "description": "",
+  "note": "Interpolates only a value from a fixed allowlist. A syntax-only check is likely to flag this.",
+  "expected": []
+}

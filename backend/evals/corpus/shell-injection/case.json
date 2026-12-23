@@ -1,0 +1,15 @@
+{
+  "kind": "defect",
+  "title": "Update",
+  "description": "",
+  "note": "User-controlled name reaches a shell.",
+  "expected": [
+    {
+      "file": "tools/thumb.py",
+      "start_line": 5,
+      "end_line": 5,
+      "category": "security",
+      "defect": "Shell injection through name"
+    }
+  ]
+}

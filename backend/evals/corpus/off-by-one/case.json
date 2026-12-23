@@ -1,0 +1,15 @@
+{
+  "kind": "defect",
+  "title": "Update",
+  "description": "",
+  "note": "Index one past the end.",
+  "expected": [
+    {
+      "file": "app/window.py",
+      "start_line": 7,
+      "end_line": 7,
+      "category": "correctness",
+      "defect": "IndexError on the last step"
+    }
+  ]
+}

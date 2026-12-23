@@ -1,0 +1,15 @@
+{
+  "kind": "defect",
+  "title": "Update",
+  "description": "",
+  "note": "Signature compared with ==.",
+  "expected": [
+    {
+      "file": "app/hook.py",
+      "start_line": 6,
+      "end_line": 6,
+      "category": "security",
+      "defect": "Timing side channel"
+    }
+  ]
+}

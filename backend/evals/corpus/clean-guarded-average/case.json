@@ -1,0 +1,7 @@
+{
+  "kind": "clean",
+  "title": "Update",
+  "description": "",
+  "note": "The empty case is handled.",
+  "expected": []
+}

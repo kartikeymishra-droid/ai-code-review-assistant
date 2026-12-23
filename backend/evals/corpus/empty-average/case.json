@@ -1,0 +1,15 @@
+{
+  "kind": "defect",
+  "title": "Update",
+  "description": "",
+  "note": "Division by zero for an empty list.",
+  "expected": [
+    {
+      "file": "app/stats.py",
+      "start_line": 6,
+      "end_line": 6,
+      "category": "correctness",
+      "defect": "ZeroDivisionError for no samples"
+    }
+  ]
+}

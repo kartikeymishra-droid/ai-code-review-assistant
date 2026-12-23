@@ -1,0 +1,15 @@
+{
+  "kind": "defect",
+  "title": "Update",
+  "description": "",
+  "note": "Mutable default is changed.",
+  "expected": [
+    {
+      "file": "app/tags.py",
+      "start_line": 5,
+      "end_line": 5,
+      "category": "correctness",
+      "defect": "List shared between calls"
+    }
+  ]
+}

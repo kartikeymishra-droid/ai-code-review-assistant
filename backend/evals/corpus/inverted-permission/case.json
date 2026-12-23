@@ -1,0 +1,15 @@
+{
+  "kind": "defect",
+  "title": "Simplify permission check",
+  "description": "",
+  "note": "Needs understanding: the guard is the wrong way round.",
+  "expected": [
+    {
+      "file": "app/admin.py",
+      "start_line": 6,
+      "end_line": 6,
+      "category": "security",
+      "defect": "Everyone except admins may delete users"
+    }
+  ]
+}

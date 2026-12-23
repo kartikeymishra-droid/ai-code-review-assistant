@@ -1,0 +1,13 @@
+# Used by failure_drills.py: no published ports, and short leases so recovery takes seconds.
+name: ai-code-review-drill
+x-fast: &fast
+  JOB_SOFT_TIME_LIMIT: "12"
+  JOB_HARD_TIME_LIMIT: "15"
+  LEASE_GRACE_SECONDS: "3"
+  RECOVERY_INTERVAL_SECONDS: "2"
+  RETRY_BASE_SECONDS: "1"
+services:
+  api: { ports: !reset [], environment: *fast }
+  dispatcher: { environment: *fast }
+  worker: { environment: *fast }
+  fake-github: { ports: !reset [] }
