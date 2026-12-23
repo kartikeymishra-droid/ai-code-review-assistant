@@ -1,10 +1,25 @@
 # AI Code Review Assistant
 
+[![CI](https://github.com/kartikeymishra-droid/ai-code-review-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/kartikeymishra-droid/ai-code-review-assistant/actions/workflows/ci.yml)
+
 A GitHub App that reviews Python pull requests. It looks for correctness and security defects,
 backs each finding with a quote from the changed code, and posts them as review comments. A
 dashboard shows every run, what was and was not covered, and collects developer feedback.
 
 ![Review history in the dashboard](docs/dashboard.png)
+
+**Stack:** Python · FastAPI · Celery · PostgreSQL · Redis · Tree-sitter · Next.js · TypeScript · Docker
+
+- **Recovers from crashes.** A transactional outbox, leased jobs and reconciliation with GitHub. Scripted
+  drills stop Redis and kill a worker mid-review; no review is lost or posted twice.
+- **Does not trust the model.** Every finding must quote code that exists on the changed lines. Unsupported
+  findings are dropped and counted.
+- **Treats code as hostile.** The model gets no tools, repository code is never run, and posted text cannot
+  mention people, link or embed.
+- **Tested end to end.** 200 backend tests on real PostgreSQL, and CI runs the whole demo from a clean checkout.
+
+**Status:** the demo and tests run fully. Calls to the live GitHub and Anthropic APIs are implemented but
+[not yet verified](#known-limitations).
 
 ## Try the demo
 
@@ -190,4 +205,3 @@ adapters were tested over HTTP against local stand-ins written from the public d
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Decision records](docs/adr)
-- [Interview guide](INTERVIEW_GUIDE.md)
