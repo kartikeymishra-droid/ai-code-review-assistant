@@ -366,6 +366,36 @@ def test_github_sign_in_end_to_end_copies_access(client, tenants, settings, _git
     assert "gho_user" not in str(client.cookies)
 
 
+@pytest.mark.parametrize("broken", ["token", "user"])
+def test_github_outage_during_sign_in_returns_to_the_login_page(
+    client, settings, _github_server, broken
+):
+    from urllib.parse import parse_qs, urlsplit
+
+    from fastapi import FastAPI, Response
+
+    stub = FastAPI()
+
+    @stub.post("/login/oauth/access_token")
+    def token():
+        if broken == "token":
+            return Response("down", status_code=502)
+        return {"access_token": "gho_user", "token_type": "bearer", "scope": ""}
+
+    @stub.get("/user")
+    def user():
+        return Response("down", status_code=502)
+
+    _github_server[1].app = stub
+    real = settings.model_copy(update={"github_mode": "github", "github_client_id": "Iv1.x"})
+    client.app.dependency_overrides[get_settings] = lambda: real
+    login = client.get("/api/auth/github/login", follow_redirects=False)
+    state = parse_qs(urlsplit(login.headers["location"]).query)["state"][0]
+    done = client.get(f"/api/auth/github/callback?code=c0de&state={state}", follow_redirects=False)
+    assert (done.status_code, done.headers["location"]) == (303, f"{ORIGIN}/login?error=github")
+    assert client.get("/api/me").status_code == 401
+
+
 def test_configuration_errors_do_not_print_secrets():
     with pytest.raises(ValueError) as error:
         Settings(session_secret="hunter2", environment="production")

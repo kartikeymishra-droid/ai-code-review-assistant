@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlsplit
 
+import httpx2
 from authlib.integrations.starlette_client import OAuth, OAuthError
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
@@ -163,7 +164,7 @@ async def github_callback(request: Request, settings: Settings = Depends(get_set
         profile_response.raise_for_status()
         profile = profile_response.json()
         access = await run_in_threadpool(user_access, settings, token["access_token"])
-    except (OAuthError, ReviewError) as exc:
+    except (OAuthError, ReviewError, httpx2.HTTPError) as exc:
         log.warning("github_login_failed", error=type(exc).__name__)
         return RedirectResponse(f"{settings.public_url}/login?error=github", 303)
     # The token is used for this one sync and then dropped; it is never stored.

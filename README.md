@@ -16,7 +16,7 @@ dashboard shows every run, what was and was not covered, and collects developer 
   findings are dropped and counted.
 - **Treats code as hostile.** The model gets no tools, repository code is never run, and posted text cannot
   mention people, link or embed.
-- **Tested end to end.** 200 backend tests on real PostgreSQL, and CI runs the whole demo from a clean checkout.
+- **Tested end to end.** 202 backend tests on real PostgreSQL, and CI runs the whole demo from a clean checkout.
 
 **Status:** the demo and tests run fully. Calls to the live GitHub and Anthropic APIs are implemented but
 [not yet verified](#known-limitations).
@@ -180,6 +180,8 @@ money and has not been run.
 
 **Not verified**, because it needs credentials: calls to the real GitHub and Anthropic APIs. The
 adapters were tested over HTTP against local stand-ins written from the public documentation.
+The unauthenticated read calls (pull request, comparison, tree, file) were also run once against a public
+repository on github.com. App authentication, sign-in, webhooks and posting were not.
 
 **Analysis**
 - Python only. Other languages are listed as skipped.
