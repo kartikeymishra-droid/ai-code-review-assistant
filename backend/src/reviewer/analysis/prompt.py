@@ -55,8 +55,8 @@ test are context only. References were found by matching names, so they can be t
 - Code lines look like "  42 + | code". The number is the line number in the new version. "+" \
 marks an added or modified line.
 - "DELETED BEFORE LINE <n>" shows code this change removed, as "      - | code". n is a line \
-number in the new version. This code is gone: use it to understand the change, and never quote it as \
-evidence. If removing it causes a defect, cite the remaining changed code.
+number in the new version. This code is gone: use it to understand the change, and never \
+quote it as evidence. If removing it causes a defect, cite the remaining changed code.
 
 Return JSON with a "findings" list. For each finding:
 - file, start_line, end_line: the smallest line range in the changed code that shows the defect.
