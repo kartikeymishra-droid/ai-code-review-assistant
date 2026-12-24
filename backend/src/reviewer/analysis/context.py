@@ -44,11 +44,17 @@ class FileUnit:
     added: set[int]
     changed: list[Excerpt] = field(default_factory=list)
     context: list[Excerpt] = field(default_factory=list)
+    # Deleted code as (head line it stood before, lines). Shown, but findings cannot cite it.
+    removed: list[tuple[int, tuple[str, ...]]] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
 
     @property
+    def removed_size(self) -> int:
+        return sum(sum(len(line) + 10 for line in lines) + 80 for _, lines in self.removed)
+
+    @property
     def size(self) -> int:
-        return sum(e.size for e in [*self.changed, *self.context])
+        return sum(e.size for e in [*self.changed, *self.context]) + self.removed_size
 
     def reviewable(self, start: int, end: int) -> bool:
         """The range must overlap a changed excerpt; retrieved context is not up for review."""
@@ -227,13 +233,32 @@ def build_unit(
     if parsed.has_syntax_errors:
         unit.notes.append("The parser found syntax it could not read; structure may be incomplete")
 
+    _add_removed(unit, settings.max_context_chars_per_file // 2)
     _add_context(unit, reader, settings)
     return unit
 
 
+def _add_removed(unit: FileUnit, budget: int) -> None:
+    """Deleted code shares the context budget, so a large deletion cannot crowd out the review."""
+    for hunk in unit.hunks:
+        for before, lines in hunk.removed:
+            budget -= 80
+            kept: list[str] = []
+            for line in lines:
+                budget -= len(line) + 10
+                if budget < 0:
+                    break
+                kept.append(line)
+            if kept:
+                unit.removed.append((before, tuple(kept)))
+            if budget < 0:
+                unit.notes.append("Some deleted code was left out by the context budget")
+                return
+
+
 def _add_context(unit: FileUnit, reader: FileReader, settings: Settings) -> None:
     parsed = unit.parsed
-    budget = settings.max_context_chars_per_file
+    budget = settings.max_context_chars_per_file - unit.removed_size
     taken: set[tuple[str, int]] = {(e.path, e.start_line) for e in unit.changed}
     dropped = 0
 

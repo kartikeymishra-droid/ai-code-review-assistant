@@ -124,6 +124,11 @@ function Coverage({ run }: { run: RunDetail }) {
           GitHub lists at most 300 files per comparison. Files beyond that were not reviewed.
         </p>
       )}
+      {!!run.coverage.project_context?.length && (
+        <p className="mb-3 text-sm text-muted">
+          Project files read for context: {run.coverage.project_context.join(", ")}.
+        </p>
+      )}
       <ul className="divide-y divide-line rounded border border-line bg-sheet">
         {run.coverage.files.map((f) => (
           <li key={f.path} className="grid gap-x-6 px-4 py-2.5 sm:grid-cols-[1fr_9rem_16rem]">

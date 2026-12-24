@@ -15,6 +15,8 @@ class Hunk:
     # Head lines next to a pure deletion, so removing code still marks its function as changed.
     # Replaced lines need no anchor: their new version is in `added`.
     deletion_anchors: frozenset[int]
+    # Deleted code as (head line it stood before, lines).
+    removed: tuple[tuple[int, tuple[str, ...]], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -45,6 +47,7 @@ def parse_patch(patch: str) -> list[Hunk]:
         added: set[int] = set()
         anchors: set[int] = set()
         pending: set[int] = set()
+        removed: dict[int, list[str]] = {}
         i += 1
         # Counts, not prefixes, decide where a hunk ends: a deleted line can look like a header.
         while old_left > 0 or new_left > 0:
@@ -59,6 +62,7 @@ def parse_patch(patch: str) -> list[Hunk]:
                 new_left -= 1
             elif marker == "-":
                 pending = {max(1, new_line - 1), new_line}
+                removed.setdefault(new_line, []).append(raw[i][1:])
                 old_left -= 1
             elif marker == "\\":
                 pass
@@ -75,7 +79,8 @@ def parse_patch(patch: str) -> list[Hunk]:
         anchors |= pending
         while i < len(raw) and raw[i].startswith("\\"):
             i += 1
-        hunks.append(Hunk(frozenset(lines), frozenset(added), frozenset(anchors)))
+        blocks = tuple((n, tuple(text)) for n, text in removed.items())
+        hunks.append(Hunk(frozenset(lines), frozenset(added), frozenset(anchors), blocks))
     return hunks
 
 

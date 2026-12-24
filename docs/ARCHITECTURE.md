@@ -94,6 +94,7 @@ Database constraints enforce that only running runs hold a lease and only finish
 |---|---|---|
 | Webhook body | Untrusted until its signature matches | HMAC over raw bytes, size limit, strict fields |
 | Code, comments, PR text | Hostile | Never run; framed as data; the model has no tools |
+| Project files sent as context | Hostile | Left out if the pull request changes them; framed as data |
 | Model output | Hostile | Schema, file, line and quote checks; text made inert before posting |
 | IDs from the browser | Claims | Every query is limited to granted repositories; otherwise 404 |
 | Markers in GitHub reviews | Can be copied by anyone | Accepted only from our App's bot user |

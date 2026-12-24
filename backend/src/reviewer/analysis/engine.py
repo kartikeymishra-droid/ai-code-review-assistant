@@ -17,9 +17,10 @@ from reviewer.analysis.findings import (
     rank_and_deduplicate,
     validate,
 )
+from reviewer.analysis.project import ProjectContext, build_project_context
 from reviewer.analysis.prompt import PROMPT_VERSION, SYSTEM_PROMPT, build_user_prompt
 from reviewer.analysis.python_syntax import parse_python
-from reviewer.analysis.source import BlobTooLarge, ChangedFile, RevisionSource
+from reviewer.analysis.source import BlobTooLarge, ChangedFile, Comparison, RevisionSource
 from reviewer.config import Settings
 from reviewer.llm.base import LLMProvider, LLMRequest, LLMResponse
 from reviewer.observability import get_logger
@@ -63,10 +64,11 @@ class AnalysisUnusable(Exception):
 def retrieval_config(settings: Settings) -> dict[str, Any]:
     keys = (
         "max_files", "max_file_bytes", "max_function_chars", "max_context_chars_per_file",
-        "max_related_files", "max_batch_chars", "max_batches", "max_findings_per_run",
+        "max_related_files", "max_project_context_chars", "max_batch_chars", "max_batches",
+        "max_findings_per_run",
     )  # fmt: skip
     return {
-        "strategy": "tree-sitter-names-v1",
+        "strategy": "tree-sitter-names-v2",
         "effort": settings.llm_effort,
         **{k: getattr(settings, k) for k in keys},
     }
@@ -103,7 +105,7 @@ def analyze(
 ) -> AnalysisResult:
     comparison = source.compare()
     coverage: dict[str, FileCoverage] = {}
-    units = _select_units(source, settings, comparison.files, coverage)
+    units, project = _select_units(source, settings, comparison, coverage)
 
     rejected: Counter[str] = Counter()
     findings: list[ValidatedFinding] = []
@@ -120,8 +122,11 @@ def analyze(
         # Deterministic checks still ran on these files.
         coverage[path].status, coverage[path].reason = "partial", "context_budget"
     failed_batches = 0
+    # The reviewer works alone: it is not told what the fixed checks found.
     for index, batch in enumerate(batches):
-        raw_findings = _ask(provider, settings, title, description, index, batch, on_call)
+        raw_findings = _ask(
+            provider, settings, title, description, project, index, batch, on_call
+        )
         if raw_findings is None:
             failed_batches += 1
             for unit in batch:
@@ -148,6 +153,7 @@ def analyze(
             "counts": dict(Counter(f["status"] for f in files)),
             "file_list_truncated": comparison.truncated,
             "model_batches": len(batches),
+            "project_context": [path for path, _ in project.documents] if batches else [],
         },
         units=units,
     )
@@ -156,12 +162,12 @@ def analyze(
 def _select_units(
     source: RevisionSource,
     settings: Settings,
-    files: list[ChangedFile],
+    comparison: Comparison,
     coverage: dict[str, FileCoverage],
-) -> dict[str, FileUnit]:
+) -> tuple[dict[str, FileUnit], ProjectContext]:
     units: dict[str, FileUnit] = {}
     selected: list[ChangedFile] = []
-    for f in files:
+    for f in comparison.files:
         item = coverage[f.path] = FileCoverage(f.path, "skipped", changed_lines=f.additions)
         item.reason = skip_reason_for_path(f.path, f.status)
         if item.reason is None and f.blob_sha is None:
@@ -174,7 +180,7 @@ def _select_units(
         if item.reason is None:
             selected.append(f)
     if not selected:
-        return units
+        return units, ProjectContext()
 
     tree = source.head_tree()
 
@@ -224,7 +230,12 @@ def _select_units(
             item.notes.append("Repository listing was truncated; some references may be missing")
         if any("too long" in n for n in unit.notes):
             item.status = "partial"
-    return units
+    # With a cut-off file list we cannot tell which project files the author changed.
+    if comparison.truncated or not any(u.changed for u in units.values()):
+        return units, ProjectContext()
+    changed = {f.path for f in comparison.files}
+    budget = settings.max_project_context_chars
+    return units, build_project_context(set(tree.entries), changed, read, budget)
 
 
 def _ask(
@@ -232,6 +243,7 @@ def _ask(
     settings: Settings,
     title: str,
     description: str,
+    project: ProjectContext,
     index: int,
     batch: list[FileUnit],
     on_call: Callable[[CallRecord], None],
@@ -239,7 +251,7 @@ def _ask(
     for _ in range(settings.llm_invalid_output_retries + 1):
         request = LLMRequest(
             system=SYSTEM_PROMPT,
-            user=build_user_prompt(title, description, batch),
+            user=build_user_prompt(title, description, batch, project),
             schema=output_schema(),
             max_output_tokens=settings.llm_max_output_tokens,
         )

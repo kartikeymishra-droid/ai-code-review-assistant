@@ -56,6 +56,8 @@ class Settings(BaseSettings):
     max_function_chars: int = 16_000
     max_context_chars_per_file: int = 24_000
     max_related_files: int = 12
+    # Project guidance, dependencies and layout sent with every model call. 0 sends none.
+    max_project_context_chars: int = Field(10_000, ge=0)
     max_batch_chars: int = 80_000
     max_batches: int = 5
     max_findings_per_run: int = 20

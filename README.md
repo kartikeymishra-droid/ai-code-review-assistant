@@ -14,9 +14,11 @@ dashboard shows every run, what was and was not covered, and collects developer 
   drills stop Redis and kill a worker mid-review; no review is lost or posted twice.
 - **Does not trust the model.** Every finding must quote code that exists on the changed lines. Unsupported
   findings are dropped and counted.
+- **Reviews independently.** The model reads the project and the code before the author's description, and is not
+  told what the fixed checks found. A pull request cannot change the project context used to judge it.
 - **Treats code as hostile.** The model gets no tools, repository code is never run, and posted text cannot
   mention people, link or embed.
-- **Tested end to end.** 205 backend tests on real PostgreSQL, and CI runs the whole demo from a clean checkout.
+- **Tested end to end.** 213 backend tests on real PostgreSQL, and CI runs the whole demo from a clean checkout.
 
 **Status:** the demo and tests run fully. Calls to the live GitHub and Anthropic APIs are implemented but
 [not yet verified](#known-limitations).
@@ -79,7 +81,7 @@ and passes `/api` through, so webhooks can use the same address.
 
 `LLM_PROVIDER=mock` is the default. It lets you check the GitHub side first, and its comments say
 they are demo output. For real reviews set `LLM_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`.
-Changed code and nearby context are then sent to the Anthropic API. The default model,
+Changed code, nearby context and the start of project files such as the README are then sent to the Anthropic API. The default model,
 `claude-opus-5-6`, requires 30-day data retention; organizations with zero data retention should
 set `LLM_MODEL=claude-opus-5-5`.
 
@@ -188,7 +190,8 @@ repository on github.com. App authentication, sign-in, webhooks and posting were
 
 **Analysis**
 - Python only. Other languages are listed as skipped.
-- Context is found by matching names and paths. There is no type inference or data-flow analysis.
+- Context is found by matching names and paths. There is no type inference or data-flow analysis, and
+  callers of a changed function are not looked up.
 - GitHub lists at most 300 files per comparison. Larger changes are marked as cut off.
 
 **Publishing**

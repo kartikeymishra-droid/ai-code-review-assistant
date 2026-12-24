@@ -93,6 +93,7 @@ export interface RunDetail extends RunSummary {
     files: FileCoverage[];
     counts: Partial<Record<FileCoverage["status"], number>>;
     file_list_truncated: boolean;
+    project_context?: string[]; // missing on runs from before it was recorded
   } | null;
   rejected: Record<string, number> | null;
   review_url: string | null;
