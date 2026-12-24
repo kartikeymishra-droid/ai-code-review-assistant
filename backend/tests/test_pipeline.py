@@ -1,5 +1,6 @@
 import json
 import re
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from billiard.exceptions import SoftTimeLimitExceeded
@@ -14,7 +15,7 @@ from reviewer.jobs.runs import LeaseLost, backoff_seconds, claim, recover
 from reviewer.llm.base import LLMResponse
 from reviewer.models import FindingPlacement, PublicationStatus, ReviewRun, RunStatus
 
-from .conftest import BUGGY, ScriptedProvider
+from .conftest import BUGGY, ScriptedProvider, make_repo
 
 SQL_LINE = BUGGY.split("\n")[4].strip()
 
@@ -326,6 +327,48 @@ def test_message_lost_by_the_queue_is_sent_again(world, repo, settings):
     assert recover(settings)["lost"] == 0
     assert recover(settings.model_copy(update={"lost_job_after_seconds": 0}))["lost"] == 1
     assert world.work() == ["succeeded"]
+
+
+def queue_runs(world, github, *repos):
+    """One waiting run per repository, in the given (repo_id, installation_id, owner) order."""
+    for repo_id, installation_id, owner in repos:
+        repo = make_repo(f"r{repo_id}", repo_id, installation_id, owner, installation_id)
+        github.repos[repo.full_name] = repo
+        world.push(repo)
+    return world.dispatch()
+
+
+def test_busy_installation_waits_without_blocking_others(world, github, settings):
+    limited = settings.model_copy(
+        update={"max_parallel_runs_per_installation": 1, "parallel_wait_seconds": 0.01}
+    )
+    first, second, other = queue_runs(
+        world, github, (21, 71, "busy"), (22, 71, "busy"), (23, 72, "quiet")
+    )
+    assert claim(first, limited)
+    assert claim(second, limited) is None
+    assert claim(other, limited)
+    waiting = next(r for r in world.runs() if r.id == second)
+    assert (waiting.status, waiting.attempt, waiting.error_code) == (RunStatus.PENDING, 0, None)
+    assert waiting.next_attempt_at and "Waiting" in waiting.status_reason
+
+    expire(first)  # a dead worker does not keep its place
+    changes = {"max_parallel_runs_per_installation": 1}
+    assert world.work(**changes) == ["succeeded"]
+
+
+def test_parallel_claims_cannot_exceed_the_limit(world, github, settings):
+    limited = settings.model_copy(update={"max_parallel_runs_per_installation": 2})
+    run_ids = queue_runs(world, github, *((30 + i, 73, "busy") for i in range(6)))
+    with ThreadPoolExecutor(6) as pool:
+        leases = list(pool.map(lambda run_id: claim(run_id, limited), run_ids))
+    assert sum(lease is not None for lease in leases) == 2
+
+
+def test_parallel_limit_can_be_turned_off(world, github, settings):
+    unlimited = settings.model_copy(update={"max_parallel_runs_per_installation": 0})
+    run_ids = queue_runs(world, github, *((40 + i, 74, "busy") for i in range(6)))
+    assert all(claim(run_id, unlimited) for run_id in run_ids)
 
 
 def test_worker_without_lease_cannot_write(world, repo, settings):

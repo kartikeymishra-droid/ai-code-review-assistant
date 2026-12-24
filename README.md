@@ -16,7 +16,7 @@ dashboard shows every run, what was and was not covered, and collects developer 
   findings are dropped and counted.
 - **Treats code as hostile.** The model gets no tools, repository code is never run, and posted text cannot
   mention people, link or embed.
-- **Tested end to end.** 202 backend tests on real PostgreSQL, and CI runs the whole demo from a clean checkout.
+- **Tested end to end.** 205 backend tests on real PostgreSQL, and CI runs the whole demo from a clean checkout.
 
 **Status:** the demo and tests run fully. Calls to the live GitHub and Anthropic APIs are implemented but
 [not yet verified](#known-limitations).
@@ -114,6 +114,9 @@ rebuild the JSON can break it. Failed deliveries can be sent again from the App'
 
 Findings quote source code. A pull request's reviews are deleted once all of them are older than
 `RETENTION_DAYS` (default 90, `0` keeps everything). Audit entries stay.
+
+Each worker container runs two reviews at once. Add more with `docker compose up -d --scale worker=3`. One GitHub
+account can hold at most `MAX_PARALLEL_RUNS_PER_INSTALLATION` places (default 4); its other reviews wait.
 
 Worth alerting on: `reviewer_outbox_overdue_seconds` (dispatcher or Redis is down),
 `reviewer_expired_leases` (nothing is recovering dead workers), `reviewer_failed_runs_24h`, and

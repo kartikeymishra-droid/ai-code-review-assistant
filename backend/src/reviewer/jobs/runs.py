@@ -12,7 +12,7 @@ import random
 import uuid
 from dataclasses import dataclass
 
-from sqlalchemy import exists, func, or_, select, update
+from sqlalchemy import ColumnElement, exists, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from reviewer.config import Settings
@@ -20,8 +20,10 @@ from reviewer.db import interval, transaction
 from reviewer.jobs.outbox import enqueue_run
 from reviewer.models import (
     AuditLog,
+    Installation,
     LLMCall,
     OutboxMessage,
+    Repository,
     ReviewRun,
     RunStatus,
 )
@@ -41,17 +43,55 @@ class Lease:
     attempt: int
 
 
+def _defer_if_installation_is_busy(session: Session, run_id: uuid.UUID, settings: Settings) -> bool:
+    """Put a due run back for later, without using up an attempt."""
+    limit = settings.max_parallel_runs_per_installation
+    if not limit:
+        return False
+    # The lock makes workers count one after the other, so two cannot take the last place.
+    installation_id = session.scalar(
+        select(Installation.id)
+        .join(Repository, Repository.installation_id == Installation.id)
+        .join(ReviewRun, ReviewRun.repository_id == Repository.id)
+        .where(ReviewRun.id == run_id)
+        .with_for_update(of=Installation, key_share=True)
+    )
+    running = session.scalar(
+        select(func.count())
+        .select_from(ReviewRun)
+        .join(Repository, Repository.id == ReviewRun.repository_id)
+        .where(
+            Repository.installation_id == installation_id,
+            ReviewRun.status == RunStatus.RUNNING,
+            ReviewRun.lease_expires_at > func.now(),  # a dead worker does not hold a place
+        )
+    )
+    if (running or 0) < limit:
+        return False
+    run = session.scalar(select(ReviewRun).where(ReviewRun.id == run_id, *_due()).with_for_update())
+    if run is not None:
+        delay = settings.parallel_wait_seconds * random.uniform(0.5, 1)  # noqa: S311
+        _requeue(session, run, delay, None, "Waiting for other reviews in this account")
+        log.info("run_deferred", run_id=str(run_id), running=running)
+    return True
+
+
+def _due() -> tuple[ColumnElement[bool], ...]:
+    return (
+        ReviewRun.status == RunStatus.PENDING,
+        or_(ReviewRun.next_attempt_at.is_(None), ReviewRun.next_attempt_at <= func.now()),
+    )
+
+
 def claim(run_id: uuid.UUID, settings: Settings) -> Lease | None:
     """Take the run if it is waiting. Duplicate jobs find it taken or finished and get None."""
     token = uuid.uuid4()
     with transaction() as session:
+        if _defer_if_installation_is_busy(session, run_id, settings):
+            return None
         attempt = session.scalar(
             update(ReviewRun)
-            .where(
-                ReviewRun.id == run_id,
-                ReviewRun.status == RunStatus.PENDING,
-                or_(ReviewRun.next_attempt_at.is_(None), ReviewRun.next_attempt_at <= func.now()),
-            )
+            .where(ReviewRun.id == run_id, *_due())
             .values(
                 status=RunStatus.RUNNING,
                 lease_token=token,
@@ -111,7 +151,7 @@ def backoff_seconds(attempt: int, settings: Settings, retry_after: float | None 
     return delay
 
 
-def _requeue(session: Session, run: ReviewRun, delay: float, code: str, reason: str) -> None:
+def _requeue(session: Session, run: ReviewRun, delay: float, code: str | None, reason: str) -> None:
     run.status = RunStatus.PENDING
     run.lease_token = None
     run.lease_expires_at = None

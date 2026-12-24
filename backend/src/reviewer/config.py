@@ -65,6 +65,9 @@ class Settings(BaseSettings):
     max_tokens_per_repo_per_day: int = 2_000_000
 
     # --- Jobs ---------------------------------------------------------------
+    # Keeps one busy account from taking every worker. 0 means no limit.
+    max_parallel_runs_per_installation: int = Field(4, ge=0)
+    parallel_wait_seconds: float = Field(10.0, gt=0)
     job_soft_time_limit: int = 840
     job_hard_time_limit: int = 900
     lease_grace_seconds: int = 60
